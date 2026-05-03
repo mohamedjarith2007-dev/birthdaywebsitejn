@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Satoshi', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        darkBg: '#0c0a09',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0c0a09;
+            color: #f3f4f6;
+        }
+
+        /* Aurora Background */
+        .aurora-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+            background: 
+                radial-gradient(circle at 15% 50%, hsla(333, 70%, 55%, 0.4), transparent 50%),
+                radial-gradient(circle at 85% 30%, hsla(282, 82%, 54%, 0.3), transparent 50%),
+                radial-gradient(circle at 90% 80%, hsla(210, 89%, 60%, 0.3), transparent 50%),
+                radial-gradient(circle at 10% 90%, hsla(35, 90%, 60%, 0.3), transparent 50%);
+            filter: blur(60px);
+            animation: breathe 12s ease-in-out infinite alternate;
+        }
+
+        @keyframes breathe {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        /* Three.js Canvas */
+        #three-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: relative;
+            z-index: 10;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px 0;
+        }
+
+        /* Hide scrollbar for UI layer but keep functionality */
+        #ui-layer::-webkit-scrollbar {
+            display: none;
+        }
+        #ui-layer {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 24px;
+        }
+
+        /* Text Gradient */
+        .text-gradient {
+            background: linear-gradient(135deg, #fff 0%, #fbcfe8 50%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Pink Pill Button */
+        .btn-glow {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            box-shadow: 0 0 15px rgba(225, 29, 72, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-glow:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 0 25px rgba(225, 29, 72, 0.7);
+        }
+        .btn-glow:active {
+            transform: translateY(1px) scale(0.98);
+        }
+        .btn-glow:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Progress Bar */
+        .progress-track {
+            position: fixed;
+            top: 20px; left: 50%;
+            transform: translateX(-50%);
+            width: 80%; max-width: 400px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 99px;
+            z-index: 50;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 20%;
+            background: linear-gradient(90deg, #fbcfe8, #f43f5e);
+            border-radius: 99px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Animations */
+        .heartbeat {
+            animation: beat 1.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+            display: inline-block;
+            text-shadow: 0 0 20px rgba(244, 63, 94, 0.5);
+        }
+        @keyframes beat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.3); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+            60% { transform: scale(1); }
+        }
+
+        /* Polaroid Hover */
+        .polaroid-container {
+            perspective: 1000px;
+            margin: 0 auto;
+        }
+        .polaroid {
+            transition: transform 0.1s ease-out;
+            transform-style: preserve-3d;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        /* Steps System */
+        .step {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 90%;
+            max-width: 650px;
+            position: absolute;
+            text-align: center;
+            margin: auto;
+        }
+        .step.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-pink-500 selection:text-white">
+
+    <div class="aurora-bg"></div>
+    <canvas id="three-canvas"></canvas>
+
+    <div class="progress-track">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+
+    <div id="ui-layer">
+        
+        <div class="step active glass-card p-8 md:p-12" id="step-1">
+            <div class="text-6xl mb-6 heartbeat">??</div>
+            <h1 class="font-serif text-4xl md:text-5xl font-bold text-gradient mb-4 step-element">Hello wifeyyyy,</h1>
+            <p class="font-sans text-lg text-gray-300 mb-8 step-element leading-relaxed">Innakki romba mukkiyamana day en nah ennoda alagu ponadatti oda birthday I built a little world for you, just to bring a smile to your face on your special day..</p>
+            <button onclick="nextStep(2)" class="step-element btn-glow font-sans font-bold text-white py-3 px-8 rounded-full tracking-wide">Let's Begin</button>
+        </div>
+
+        <div class="step glass-card p-8 md:p-12" id="step-2">
+            <div class="text-6xl mb-6 drop-shadow-2xl step-element">??</div>
+            <h1 class="font-serif text-4xl md:text-5xl font-bold text-gradient mb-4 step-element">Happy Birthday Pondattii !</h1>
+            <p class="font-sans text-lg text-gray-300 mb-8 step-element leading-relaxed">many more happy returns of the day nis chlm en alagi, en baby, en chlm, en uyire, <br>Indha year onakku romba happy irrukkanum. Illa happy than irrukkum en nah naa o life vantalla onna eppavum romba happy ya vechchippa life fulla??????.</p>
+            <button onclick="nextStep(3)" class="step-element btn-glow font-sans font-bold text-white py-3 px-8 rounded-full tracking-wide">There's more...</button>
+        </div>
+
+        <div class="step glass-card p-6 md:p-10 w-full max-w-3xl" id="step-3" style="max-height: 85vh; overflow-y: auto;">
+            <h2 class="font-serif text-3xl md:text-4xl font-bold text-gradient mb-6 step-element">A Few Things I Adore About You</h2>
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-8 text-left step-element">
+                <div class="col-span-1 md:col-span-3 bg-white/5 p-5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors duration-300">
+                    <h3 class="font-sans font-bold text-xl text-pink-300 mb-2">? Your Unmatched Kindness</h3>
+                    <p class="font-sans text-gray-400 text-sm md:text-base">Nee yen mela vechchirukka love romba romba adhigam dii pondatti. Naa evlo sanda pottalum thittunalum ego pakkama nee vandhuruva chlm ????.</p>
+                </div>
+                <div class="col-span-1 md:col-span-3 bg-white/5 p-5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors duration-300">
+                    <h3 class="font-sans font-bold text-xl text-pink-300 mb-2"> She is beautiful girl in world ??????</h3>
+                    <p class="font-sans text-gray-400 text-sm md:text-base">Baby nee romba alagudi indha olagathula evlo ponnu irruindhu en yanakku o mela love vandhuchi na nee romba alaguu di. Yenakku kutty alagayum, periya alagayum romba pudikkum di??????.</p>
+                </div>
+                <div class="col-span-1 md:col-span-6 bg-white/5 p-5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors duration-300">
+                    <h3 class="font-sans font-bold text-xl text-pink-300 mb-2">we loved with a love that was more than love.??</h3>
+                    <p class="font-sans text-gray-400 text-sm md:text-base">onna mudhal mudhal paththen la apo en heart onna paththa odanea stop aagiduchi chlm. O mela lirrukka love adhu love illa. Adhukkum mela dii en pondatii ????????.</p>
+                </div>
+                <div class="col-span-1 md:col-span-6 bg-white/5 p-5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors duration-300">
+                    <p class="font-sans text-gray-400 text-sm md:text-base italic text-center leading-relaxed">
+                        "Tere hi jhol ute nachde saare<br>
+                        Tere pyaar ich kariye ki<br>
+                        Hun bol, sajna kiya aavaan kol<br>
+                        Tere te main vaari jaavaan<br>
+                        Tere gun gaavaan main<br>
+                        Tere bin jee lagda nai ae<br>
+                        Bas tainu chaavaan main<br>
+                        Hun raawaan mod."
+                    </p>
+                </div>
+            </div>
+            <button onclick="nextStep(4)" class="step-element btn-glow font-sans font-bold text-white py-3 px-8 rounded-full tracking-wide mx-auto">Remember this?</button>
+        </div>
+
+        <div class="step glass-card p-8 md:p-10" id="step-4">
+            <h2 class="font-serif text-3xl md:text-4xl font-bold text-gradient mb-8 step-element">Her is my min...</h2>
+            
+            <div class="polaroid-container step-element mb-8">
+                <div class="polaroid bg-white p-3 pb-10 rounded-sm transform rotate-2 mx-auto w-fit">
+                    <img src="https://i.ibb.co/6Z6XgCg/crush.webp" alt="Memory" class="w-full max-w-xs h-auto object-cover border border-gray-200 pointer-events-none">
+                    <p class="font-serif text-gray-800 text-xl mt-4 font-bold tracking-wide italic text-center">Our favorite memory.</p>
+                </div>
+            </div>
+
+            <p class="font-sans text-lg text-gray-300 mb-8 step-element max-w-md mx-auto">Unnodu irukkumbothu, kaalam oru azhagana thiraippadamai maari, meendum meendum paarkka thoondugirathu.</p>
+            <button onclick="nextStep(5)" class="step-element btn-glow font-sans font-bold text-white py-3 px-8 rounded-full tracking-wide">One last thing...</button>
+        </div>
+
+        <div class="step glass-card p-8 md:p-12" id="step-5">
+            <div class="text-6xl mb-6 step-element drop-shadow-lg">??</div>
+            <h1 class="font-serif text-4xl md:text-5xl font-bold text-gradient mb-4 step-element">My Wish For You</h1>
+            <p class="font-sans text-lg text-gray-300 mb-10 step-element leading-relaxed max-w-lg mx-auto">Once again Happy birthday dii chlm epoyum nee happy ya irrukkanum life fulla adhukku na epovum o kudavea irruppen dii chl. Innum nalla grow aaganum ameen. Epoyum indha idhea madhiri sirichchittu happy yah irrukkanum I love u dii pondatti ??????.</p>
+            
+            <button id="finale-btn" onclick="triggerFinale()" class="step-element btn-glow font-sans font-bold text-white py-4 px-10 text-lg rounded-full tracking-wide">Celebrate!</button>
+            
+            <div id="final-wish" class="hidden mt-8">
+                <h2 class="font-serif text-3xl md:text-5xl font-bold text-pink-400 text-shadow-lg drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]">Happy Birthday, my dear wife! ??</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. Three.js Background (Floating Hearts) ---
+        const canvas = document.getElementById('three-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        // Create Heart Geometry
+        const heartShape = new THREE.Shape();
+        const x = 0, y = 0;
+        heartShape.moveTo( x + 2.5, y + 2.5 );
+        heartShape.bezierCurveTo( x + 2.5, y + 2.5, x + 2, y, x, y );
+        heartShape.bezierCurveTo( x - 3, y, x - 3, y + 3.5,x - 3, y + 3.5 );
+        heartShape.bezierCurveTo( x - 3, y + 5.5, x - 1.5, y + 7.7, x + 2.5, y + 9.5 );
+        heartShape.bezierCurveTo( x + 6, y + 7.7, x + 8, y + 5.5, x + 8, y + 3.5 );
+        heartShape.bezierCurveTo( x + 8, y + 3.5, x + 8, y, x + 5, y );
+        heartShape.bezierCurveTo( x + 3.5, y, x + 2.5, y + 2.5, x + 2.5, y + 2.5 );
+
+        const extrudeSettings = { depth: 1, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.5, bevelThickness: 0.5 };
+        const geometry = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
+        
+        // Center geometry
+        geometry.computeBoundingBox();
+        const centerOffset = -0.5 * (geometry.boundingBox.max.x - geometry.boundingBox.min.x);
+        const centerOffsetY = -0.5 * (geometry.boundingBox.max.y - geometry.boundingBox.min.y);
+        geometry.translate(centerOffset, centerOffsetY, 0);
+
+        // Material
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xff3366,
+            roughness: 0.3,
+            metalness: 0.2,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        // Add 25 hearts
+        const hearts = [];
+        for(let i=0; i<25; i++) {
+            const mesh = new THREE.Mesh(geometry, material);
+            // Random positions
+            mesh.position.x = (Math.random() - 0.5) * 40;
+            mesh.position.y = (Math.random() - 0.5) * 30;
+            mesh.position.z = (Math.random() - 0.5) * 20 - 10;
+            
+            // Random rotation
+            mesh.rotation.x = Math.random() * Math.PI;
+            mesh.rotation.y = Math.random() * Math.PI;
+            
+            // Random scale
+            const scale = Math.random() * 0.15 + 0.05;
+            mesh.scale.set(scale, scale, scale);
+
+            // Store custom animation data
+            mesh.userData = {
+                speedY: Math.random() * 0.02 + 0.01,
+                rotSpeedX: Math.random() * 0.01 - 0.005,
+                rotSpeedY: Math.random() * 0.01 - 0.005,
+                baseX: mesh.position.x,
+                time: Math.random() * 100
+            };
+
+            scene.add(mesh);
+            hearts.push(mesh);
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+        
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(10, 20, 10);
+        scene.add(dirLight);
+        
+        const pointLight = new THREE.PointLight(0xff0066, 2, 50);
+        pointLight.position.set(0, 0, 5);
+        scene.add(pointLight);
+
+        camera.position.z = 15;
+
+        // Animation Loop
+        let finaleTriggered = false;
+        function animateThreeJS() {
+            requestAnimationFrame(animateThreeJS);
+            
+            hearts.forEach(heart => {
+                if(!finaleTriggered) {
+                    // Normal drift
+                    heart.userData.time += 0.01;
+                    heart.position.y += Math.sin(heart.userData.time) * 0.02;
+                    heart.position.x = heart.userData.baseX + Math.sin(heart.userData.time * 0.5) * 2;
+                    heart.rotation.x += heart.userData.rotSpeedX;
+                    heart.rotation.y += heart.userData.rotSpeedY;
+                } else {
+                    // Finale Swirl Out
+                    heart.position.y += heart.userData.speedY * 5;
+                    heart.position.x += (heart.position.x > 0 ? 0.1 : -0.1);
+                    heart.rotation.y += 0.05;
+                    heart.scale.multiplyScalar(0.98); // shrink
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+        animateThreeJS();
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+
+        // --- 2. GSAP Step Navigation & Logic ---
+        let currentStep = 1;
+        const totalSteps = 5;
+
+        // Initial entry animation for Step 1
+        gsap.from("#step-1 .step-element", {
+            y: 30, opacity: 0, duration: 0.8, stagger: 0.15, ease: "power3.out", delay: 0.2
+        });
+
+        function nextStep(stepNum) {
+            const oldStep = document.getElementById(`step-${currentStep}`);
+            const newStep = document.getElementById(`step-${stepNum}`);
+            
+            // Update Progress Bar
+            const progress = (stepNum / totalSteps) * 100;
+            document.getElementById('progress').style.width = `${progress}%`;
+
+            // Animate Out
+            gsap.to(oldStep, {
+                opacity: 0,
+                scale: 0.95,
+                y: -20,
+                duration: 0.5,
+                ease: "power2.in",
+                onComplete: () => {
+                    oldStep.classList.remove('active');
+                    
+                    // Prepare & Animate In
+                    newStep.classList.add('active');
+                    gsap.fromTo(newStep, 
+                        { opacity: 0, scale: 1.05, y: 20 },
+                        { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "power3.out" }
+                    );
+
+                    // Animate children
+                    const elements = newStep.querySelectorAll('.step-element');
+                    gsap.fromTo(elements,
+                        { opacity: 0, y: 20 },
+                        { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power3.out", delay: 0.1 }
+                    );
+                }
+            });
+
+            currentStep = stepNum;
+        }
+
+        // --- 3. Polaroid Tilt Effect ---
+        const polaroid = document.querySelector('.polaroid');
+        const polaroidContainer = document.querySelector('.polaroid-container');
+        
+        polaroidContainer.addEventListener('mousemove', (e) => {
+            const rect = polaroidContainer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -15;
+            const rotateY = ((x - centerX) / centerX) * 15;
+            
+            polaroid.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
+        });
+
+        polaroidContainer.addEventListener('mouseleave', () => {
+            polaroid.style.transform = `rotateX(0deg) rotateY(0deg) rotateZ(2deg) scale3d(1, 1, 1)`;
+        });
+
+        // --- 4. Grand Finale (Confetti & Animation) ---
+        function triggerFinale() {
+            finaleTriggered = true; // Signals Three.js to animate hearts away
+            
+            const btn = document.getElementById('finale-btn');
+            const finalWish = document.getElementById('final-wish');
+
+            // Disable and hide button
+            btn.disabled = true;
+            gsap.to(btn, { opacity: 0, scale: 0.8, duration: 0.4, onComplete: () => btn.style.display = 'none' });
+            
+            // Show final wish
+            finalWish.classList.remove('hidden');
+            gsap.fromTo(finalWish, 
+                { opacity: 0, y: 40 }, 
+                { opacity: 1, y: 0, duration: 1.2, ease: "elastic.out(1, 0.7)", delay: 0.4 }
+            );
+
+            // Confetti Sequence
+            const duration = 5000;
+            const end = Date.now() + duration;
+
+            // 1. Initial powerful burst
+            confetti({
+                particleCount: 150,
+                spread: 100,
+                origin: { y: 0.8 },
+                colors: ['#f43f5e', '#e11d48', '#fbcfe8', '#ffffff'],
+                startVelocity: 45
+            });
+
+            // 2. Continuous Emoji/Color shower
+            (function frame() {
+                // Bottom Left burst
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0, y: 1 },
+                    colors: ['#f43f5e', '#e11d48']
+                });
+                // Bottom Right burst
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1, y: 1 },
+                    colors: ['#fbcfe8', '#ffffff']
+                });
+                
+                // Random Emojis falling from top
+                if(Math.random() > 0.6) {
+                    confetti({
+                        particleCount: 2,
+                        angle: 270,
+                        spread: 180,
+                        origin: { y: -0.1, x: Math.random() },
+                        shapes: ['circle'],
+                        scalar: 2,
+                        text: ['??', '??', '?'][Math.floor(Math.random() * 3)]
+                    });
+                }
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+    </script>
+</body>
+</html>
